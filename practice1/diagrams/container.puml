@@ -1,0 +1,43 @@
+@startuml container
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+LAYOUT_WITH_LEGEND()
+title Queue Monitor — Containers (C2)
+
+Person(op, "Оператор / Администратор", "Внешний пользователь")
+
+System_Boundary(qm, "Queue Monitor System") {
+  Container(dash, "Dashboard", "HTML/JS + Nginx", "Веб-интерфейс мониторинга")
+  Container(api, "Backend API", "Python / FastAPI", "Sync REST API для Dashboard:\nCRUD очередей, правил, инцидентов\n(НЕ маршрутизирует к другим сервисам)")
+  Container(col, "Collector", "Python / FastAPI", "Периодический сбор метрик\nиз брокеров (раз в 30 сек)")
+  Container(alt, "Alert Service", "Python / FastAPI", "Подписка на метрики,\nоценка правил,\nсоздание инцидентов")
+  Container(notif, "Notification Service", "Python / FastAPI", "Подписка на алерты,\nотправка в Telegram и Email")
+  ContainerDb(pg, "PostgreSQL", "PostgreSQL 15", "Хранение конфигураций,\nметрик, инцидентов")
+  ContainerDb(rd, "Redis", "Redis 7", "Кэш текущих метрик")
+  ContainerQueue(mq, "RabbitMQ", "RabbitMQ 3.12", "Event bus:\nmetrics exchange,\nalerts exchange")
+}
+
+System_Ext(rmq_ext, "RabbitMQ (внешний)", "Мониторируемый брокер")
+System_Ext(red_ext, "Redis (внешний)", "Мониторируемый кэш")
+System_Ext(tg, "Telegram Bot API", "Push-уведомления")
+System_Ext(smtp, "SMTP-сервер", "Email-уведомления")
+
+Rel(op, dash, "Открывает дашборд", "HTTPS")
+Rel(dash, api, "REST-запросы (только для UI)", "HTTPS / JSON")
+
+Rel(api, pg, "Чтение/запись", "SQL")
+Rel(api, rd, "Чтение текущих метрик", "TCP")
+
+Rel(col, rmq_ext, "Сбор метрик", "HTTP")
+Rel(col, red_ext, "Сбор метрик", "TCP")
+Rel(col, pg, "Запись истории", "SQL")
+Rel(col, rd, "Кэширование", "TCP")
+Rel(col, mq, "Публикация событий", "AMQP")
+
+Rel(alt, mq, "Подписка на metrics,\nпубликация alerts", "AMQP")
+Rel(alt, pg, "Правила, инциденты", "SQL")
+
+Rel(notif, mq, "Подписка на alerts", "AMQP")
+Rel(notif, pg, "Логирование", "SQL")
+Rel(notif, tg, "Отправка", "HTTPS")
+Rel(notif, smtp, "Отправка", "SMTP / TLS")
+@enduml

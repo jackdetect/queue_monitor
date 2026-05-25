@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: queue-monitor-config
+  namespace: queue-monitor
+data:
+  DATABASE_URL: "postgresql://qmonitor:qmonitor@postgres:5432/qmonitor"
+  REDIS_URL: "redis://redis:6379/0"
+  RABBITMQ_URL: "amqp://guest:guest@rabbitmq:5672/"
+  COLLECT_INTERVAL: "30"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: queue-monitor-secrets
+  namespace: queue-monitor
+type: Opaque
+stringData:
+  POSTGRES_PASSWORD: "qmonitor"
+  RABBITMQ_DEFAULT_PASS: "guest"
+  TELEGRAM_BOT_TOKEN: ""
+  TELEGRAM_CHAT_ID: ""
+  SMTP_HOST: ""
+  SMTP_USER: ""
+  SMTP_PASS: ""
+  SMTP_TO: "" 

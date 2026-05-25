@@ -1,0 +1,22 @@
+@startuml context
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+LAYOUT_WITH_LEGEND()
+title Queue Monitor — Context (C1)
+
+Person(operator, "Оператор / DevOps", "Мониторит очереди,\nнастраивает правила алертов")
+Person(admin, "Администратор", "Настраивает подключения\nк брокерам, управляет системой")
+
+System(qm, "Queue Monitor System", "Сбор метрик из брокеров,\nвизуализация, алерты,\nуведомления")
+
+System_Ext(rmq, "RabbitMQ", "Мониторируемый брокер сообщений")
+System_Ext(red, "Redis", "Мониторируемый кэш / очередь")
+System_Ext(tg, "Telegram Bot API", "Канал push-уведомлений")
+System_Ext(smtp, "SMTP-сервер", "Канал email-уведомлений")
+
+Rel(operator, qm, "Просматривает дашборд", "HTTPS")
+Rel(admin, qm, "Управляет конфигурацией", "HTTPS")
+Rel(qm, rmq, "Собирает метрики", "HTTP / Management API")
+Rel(qm, red, "Собирает метрики", "TCP / INFO")
+Rel(qm, tg, "Отправляет уведомления", "HTTPS")
+Rel(qm, smtp, "Отправляет уведомления", "SMTP")
+@enduml

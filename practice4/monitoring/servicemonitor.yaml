@@ -1,0 +1,15 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: queue-monitor-services
+  namespace: monitoring
+  labels:
+    release: monitoring          # <-- Возвращаем метку релиза Helm
+spec:
+  selector:
+    matchLabels:
+      app: backend-api-fake      # Наш локальный фейк-сервис
+  endpoints:
+    - targetPort: 8000           # <-- Пробуем указать порт числом вместо имени
+      path: /metrics
+      interval: 10s

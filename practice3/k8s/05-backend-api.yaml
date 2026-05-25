@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: backend-api, namespace: queue-monitor }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: backend-api } }
+  template:
+    metadata:
+      labels: { app: backend-api }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8000", prometheus.io/path: "/metrics" }
+    spec:
+      containers:
+        - name: backend-api
+          image: queue-monitor/backend-api:latest
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8000 }]
+          envFrom: [{ configMapRef: { name: queue-monitor-config } }]
+          readinessProbe: { httpGet: { path: /health, port: 8000 }, initialDelaySeconds: 10, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /health, port: 8000 }, initialDelaySeconds: 15, periodSeconds: 20 }
+          resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { cpu: 500m, memory: 256Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: backend-api, namespace: queue-monitor }
+spec:
+  selector: { app: backend-api }
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000

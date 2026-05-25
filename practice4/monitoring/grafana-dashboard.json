@@ -1,0 +1,19 @@
+{
+  "title": "Queue Monitor — Application Dashboard",
+  "uid": "queue-monitor-app",
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "time": {"from": "now-1h", "to": "now"},
+  "panels": [
+    {"title":"HTTP requests per second","type":"timeseries","gridPos":{"h":8,"w":12,"x":0,"y":0},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"sum(rate(http_requests_total[1m])) by (endpoint)","legendFormat":"{{endpoint}}"}],"fieldConfig":{"defaults":{"unit":"reqps"}}},
+    {"title":"HTTP latency (p50 / p95 / p99)","type":"timeseries","gridPos":{"h":8,"w":12,"x":12,"y":0},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"histogram_quantile(0.50, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))","legendFormat":"p50"},{"expr":"histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))","legendFormat":"p95"},{"expr":"histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))","legendFormat":"p99"}],"fieldConfig":{"defaults":{"unit":"s"}}},
+    {"title":"HTTP status codes","type":"piechart","gridPos":{"h":8,"w":6,"x":0,"y":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"sum(increase(http_requests_total[5m])) by (status)","legendFormat":"HTTP {{status}}"}]},
+    {"title":"Metrics collected","type":"timeseries","gridPos":{"h":8,"w":6,"x":6,"y":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"sum(rate(metrics_collected_total[5m])) by (broker_type)","legendFormat":"{{broker_type}}"}],"fieldConfig":{"defaults":{"unit":"ops"}}},
+    {"title":"Collection errors (1h)","type":"stat","gridPos":{"h":4,"w":6,"x":12,"y":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"sum(increase(collection_errors_total[1h]))"}],"fieldConfig":{"defaults":{"thresholds":{"steps":[{"color":"green","value":null},{"color":"yellow","value":1},{"color":"red","value":10}]}}}},
+    {"title":"Queues managed","type":"stat","gridPos":{"h":4,"w":6,"x":12,"y":12},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"sum(queues_managed_total) by (operation)","legendFormat":"{{operation}}"}]},
+    {"title":"Incidents created","type":"timeseries","gridPos":{"h":8,"w":6,"x":18,"y":8},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"sum(rate(incidents_created_total[5m])) by (severity)","legendFormat":"{{severity}}"}]},
+    {"title":"Notifications sent","type":"timeseries","gridPos":{"h":8,"w":12,"x":0,"y":16},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"sum(rate(notifications_sent_total[5m])) by (channel, status)","legendFormat":"{{channel}}/{{status}}"}]},
+    {"title":"Collection cycle duration (p95)","type":"timeseries","gridPos":{"h":8,"w":12,"x":12,"y":16},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"histogram_quantile(0.95, sum(rate(collection_duration_seconds_bucket[5m])) by (le))","legendFormat":"p95"}],"fieldConfig":{"defaults":{"unit":"s"}}},
+    {"title":"Alert rules evaluated","type":"timeseries","gridPos":{"h":8,"w":12,"x":0,"y":24},"datasource":{"type":"prometheus","uid":"prometheus"},"targets":[{"expr":"rate(alerts_evaluated_total[5m])","legendFormat":"evals/s"}]}
+  ]
+}

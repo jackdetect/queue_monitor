@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: rabbitmq, namespace: queue-monitor }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: rabbitmq } }
+  template:
+    metadata: { labels: { app: rabbitmq } }
+    spec:
+      containers:
+        - name: rabbitmq
+          image: rabbitmq:3.12-management-alpine
+          ports: [{ containerPort: 5672 }, { containerPort: 15672 }]
+          env:
+            - { name: RABBITMQ_DEFAULT_USER, value: guest }
+            - name: RABBITMQ_DEFAULT_PASS
+              valueFrom: { secretKeyRef: { name: queue-monitor-secrets, key: RABBITMQ_DEFAULT_PASS } }
+          readinessProbe: { exec: { command: [rabbitmq-diagnostics, check_running] }, initialDelaySeconds: 20, periodSeconds: 15 }
+          resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { cpu: 500m, memory: 512Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: rabbitmq, namespace: queue-monitor }
+spec:
+  selector: { app: rabbitmq }
+  ports: [{ port: 5672, name: amqp }, { port: 15672, name: mgmt }]

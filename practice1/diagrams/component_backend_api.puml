@@ -1,0 +1,42 @@
+@startuml component_backend_api
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+title Backend API — Components (C3)
+
+Container(dashboard, "Dashboard", "HTML/JS + Nginx", "Веб-интерфейс мониторинга")
+
+Container_Boundary(api, "Backend API (Python / FastAPI)") {
+    Component(router, "Router/CORS", "FastAPI", "Маршрутизация запросов,\nCORS-политика")
+    Component(health, "Health endpoint", "FastAPI", "/health, /ready")
+    Component(auth, "Auth Middleware", "JWT / API Key", "Проверка токена, RBAC\n(оператор / администратор)")
+
+    Component(queue_ctrl, "Queue Controller", "REST", "CRUD /queues")
+    Component(alert_ctrl, "Alert Controller", "REST", "CRUD /alerts/rules")
+    Component(metrics_ctrl, "Metrics Controller", "REST", "GET /metrics")
+    Component(incident_ctrl, "Incident Controller", "REST", "GET /incidents")
+
+    Component(db_repo, "DB Repository", "SQLAlchemy", "ORM-доступ к конфигам,\nправилам, инцидентам")
+    Component(cache_client, "Cache Client", "redis-py", "Чтение текущих метрик\nиз внутреннего кэша")
+}
+
+ContainerDb(postgres, "PostgreSQL", "PostgreSQL 15")
+ContainerDb(redis, "Redis", "Redis 7")
+
+Rel(dashboard, router, "HTTPS + JWT")
+Rel(router, auth, "request")
+Rel(auth, queue_ctrl, "if authorized")
+Rel(auth, alert_ctrl, "if authorized")
+Rel(auth, metrics_ctrl, "if authorized")
+Rel(auth, incident_ctrl, "if authorized")
+
+Rel(queue_ctrl, db_repo, "")
+Rel(alert_ctrl, db_repo, "")
+Rel(metrics_ctrl, cache_client, "")
+Rel(metrics_ctrl, db_repo, "history", "dashed")
+Rel(incident_ctrl, db_repo, "")
+
+Rel(db_repo, postgres, "SQL")
+Rel(cache_client, redis, "TCP")
+
+@enduml

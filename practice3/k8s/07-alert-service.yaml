@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: alert-service, namespace: queue-monitor }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: alert-service } }
+  template:
+    metadata:
+      labels: { app: alert-service }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8000", prometheus.io/path: "/metrics" }
+    spec:
+      containers:
+        - name: alert-service
+          image: queue-monitor/alert-service:latest
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8000 }]
+          envFrom: [{ configMapRef: { name: queue-monitor-config } }]
+          readinessProbe: { httpGet: { path: /health, port: 8000 }, initialDelaySeconds: 10, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /health, port: 8000 }, initialDelaySeconds: 15, periodSeconds: 20 }
+          resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { cpu: 500m, memory: 256Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: alert-service, namespace: queue-monitor }
+spec:
+  selector: { app: alert-service }
+  ports: [{ port: 8002, targetPort: 8000 }]

@@ -1,0 +1,52 @@
+@startuml deployment
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Deployment.puml
+
+LAYOUT_WITH_LEGEND()
+title Queue Monitor — Deployment Diagram
+
+Deployment_Node(client, "User Workstation", "Chrome / Firefox") {
+    Container(browser, "Веб-браузер оператора", "SPA-клиент", "")
+}
+
+Deployment_Node(vps, "VPS Production Server", "Ubuntu 22.04 LTS, 4 vCPU, 16 GB RAM, MMTC-9") {
+    Deployment_Node(docker, "Docker Engine 24 + Docker Compose", "bridge network: monitoring-net") {
+        Container(nginx, "nginx", "nginx:1.25", "TLS, reverse proxy\n:80, :443")
+        Container(dashboard, "dashboard", "static SPA volume", "HTML/JS, отдаётся nginx")
+        Container(backend_api, "backend-api", "python:3.11-slim", "FastAPI :8000")
+        Container(collector, "collector", "python:3.11-slim", "FastAPI :8001")
+        Container(alert_svc, "alert-service", "python:3.11-slim", "FastAPI :8002")
+        Container(notif_svc, "notification-service", "python:3.11-slim", "FastAPI :8003")
+        ContainerDb(postgres, "postgres", "postgres:15", ":5432, volume\n/var/lib/postgresql/data")
+        ContainerDb(redis, "redis", "redis:7", ":6379, AOF persistence")
+        ContainerQueue(rabbitmq, "rabbitmq", "rabbitmq:3.12-management", ":5672, :15672 (mgmt UI)")
+    }
+}
+
+Deployment_Node(monitored, "Мониторируемая инфраструктура", "внешние хосты заказчика") {
+    System_Ext(rmq_host, "RabbitMQ host", "Management API :15672")
+    System_Ext(redis_host, "Redis host", "TCP :6379")
+}
+
+Deployment_Node(external, "Внешние сервисы", "облачные провайдеры") {
+    System_Ext(telegram, "Telegram Bot API", "HTTPS\napi.telegram.org")
+    System_Ext(smtp_gw, "SMTP Gateway", "SMTP+STARTTLS :587\nКорпоративный SMTP")
+}
+
+Rel(browser, nginx, "HTTPS :443", "TLS 1.3")
+Rel(collector, rmq_host, "HTTPS / Management API")
+Rel(collector, redis_host, "TCP")
+Rel(notif_svc, telegram, "HTTPS / Bot API")
+Rel(notif_svc, smtp_gw, "SMTP / TLS")
+
+note right of docker
+  Все контейнеры на VPS общаются через
+  внутреннюю Docker bridge-сеть (monitoring-net):
+  • backend-api → postgres / redis
+  • alert-service → rabbitmq / postgres
+  • collector → rabbitmq
+  • notification-service → rabbitmq / postgres
+  Внешние стрелки на диаграмме показывают
+  только egress-трафик за пределы хоста.
+end note
+
+@enduml

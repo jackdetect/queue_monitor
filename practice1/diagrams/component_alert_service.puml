@@ -1,0 +1,36 @@
+@startuml component_alert_service
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+title Alert Service — Components (C3)
+
+ContainerQueue(rmq_in, "RabbitMQ", "metrics exchange")
+
+Container_Boundary(alert_svc, "Alert Service (Python / FastAPI)") {
+    Component(subscriber, "Metrics Subscriber", "aio-pika", "Подписка на metrics exchange,\nдесериализация MetricEvent")
+    Component(rule_loader, "Rule Loader", "SQLAlchemy", "Загрузка правил из БД,\nin-memory кэш,\nrefresh раз в 60с")
+    Component(health, "Health endpoint", "FastAPI", "/health, /ready")
+
+    Component(rule_engine, "Rule Engine", "Python", "Оценка метрик\nпо пороговым правилам")
+    Component(dedup, "Deduplicator", "Python + TTL cache", "Подавление повторных\nалертов (suppression window)")
+
+    Component(incident_repo, "Incident Repository", "SQLAlchemy", "Создание и обновление\nинцидентов в БД")
+    Component(publisher, "Alert Publisher", "aio-pika", "Публикация AlertEvent\nв alerts exchange")
+}
+
+ContainerDb(postgres, "PostgreSQL", "rules, incidents")
+ContainerQueue(rmq_out, "RabbitMQ", "alerts exchange")
+
+Rel(rmq_in, subscriber, "AMQP / subscribe")
+Rel(rule_loader, postgres, "SQL (read rules)", "dashed")
+
+Rel(subscriber, rule_engine, "MetricEvent")
+Rel(rule_loader, rule_engine, "rules cache")
+Rel(rule_engine, dedup, "candidate alert")
+Rel(dedup, incident_repo, "new incident")
+
+Rel(incident_repo, postgres, "SQL (write)")
+Rel(incident_repo, publisher, "AlertEvent")
+Rel(publisher, rmq_out, "AMQP / publish")
+
+@enduml
