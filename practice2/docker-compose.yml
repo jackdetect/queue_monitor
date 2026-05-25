@@ -118,8 +118,8 @@ services:
     environment:
       DATABASE_URL: postgresql://qmonitor:qmonitor@postgres:5432/qmonitor
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
-      TELEGRAM_BOT_TOKEN: "8940984974:AAGzthltpnpo4hYQLbQlCOlPBPwvLqCwmPk"
-      TELEGRAM_CHAT_ID: "735236283"
+      TELEGRAM_BOT_TOKEN: "YOUR_TOKEN"
+      TELEGRAM_CHAT_ID: "123456"
       SMTP_HOST: ""
       SMTP_PORT: "587"
       SMTP_USER: ""
